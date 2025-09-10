@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANADHAPATHA - Science Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0f0c29;
+            background-image: linear-gradient(to top, #302b63, #24243e, #0f0c29);
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        .app-container {
+            position: relative;
+            z-index: 1;
+        }
+        .btn-primary {
+            background-color: #805ad5;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(128, 90, 213, 0.4);
+        }
+        .btn-primary:hover, .btn-primary:disabled {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(128, 90, 213, 0.6);
+        }
+        .btn-primary:disabled {
+            background-color: #5a3e9a;
+            cursor: not-allowed;
+        }
+        .selection-group button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        .selection-group button.selected {
+            background-color: #805ad5;
+            color: white;
+            border-color: #805ad5;
+            box-shadow: 0 0 15px rgba(128, 90, 213, 0.5);
+        }
+        .quiz-card {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #805ad5;
+        }
+        .feedback-modal {
+            background: rgba(15, 12, 41, 0.9);
+            backdrop-filter: blur(5px);
+        }
+        .form-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            color: white;
+        }
+        .form-input::placeholder {
+            color: #a0aec0;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #805ad5;
+            box-shadow: 0 0 10px rgba(128, 90, 213, 0.5);
+        }
+        @keyframes crack-effect {
+            0% { text-shadow: 0 0 5px #4ade80, 0 0 10px #4ade80; opacity: 1; transform: scale(1); }
+            50% { text-shadow: 0 0 20px #4ade80, 0 0 30px #4ade80; opacity: 1; transform: scale(1.1); }
+            100% { text-shadow: 0 0 5px #4ade80, 0 0 10px #4ade80; opacity: 1; transform: scale(1); }
+        }
+        .crack-animation {
+            animation: crack-effect 0.6s ease-in-out;
+        }
+        .progress-bar-inner {
+            background: linear-gradient(90deg, #805ad5, #a78bfa);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <canvas id="particle-canvas"></canvas>
+
+    <div id="app" class="app-container container mx-auto p-4 md:p-8 max-w-4xl">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="text-center">
+             <div class="quiz-card p-8 md:p-12 rounded-2xl mt-16">
+                <h1 id="welcome-title" class="text-5xl md:text-6xl font-extrabold text-white mb-4 tracking-wider">Welcome to ANADHAPATHA</h1>
+                <p id="welcome-subtitle" class="text-xl text-gray-300 mb-10">Your Science Quiz Challenge Awaits!</p>
+                <button id="start-btn" class="btn-primary w-full md:w-1/2 p-4 rounded-lg font-bold text-2xl uppercase tracking-widest">Let's Start</button>
+             </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="login-screen" class="hidden">
+             <header class="text-center mb-8">
+                <h1 id="login-title" class="text-4xl md:text-5xl font-extrabold text-white mb-2 tracking-wider">Student Information</h1>
+                <p id="login-subtitle" class="text-lg text-gray-300">Please fill out your details to begin.</p>
+            </header>
+            <form id="login-form" class="quiz-card p-6 md:p-8 rounded-2xl space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <input type="text" id="student-name" class="form-input" placeholder="Student Name" required>
+                    <input type="email" id="student-email" class="form-input" placeholder="Student Email" required>
+                    <input type="text" id="roll-number" class="form-input" placeholder="Roll Number" required>
+                    <input type="text" id="student-std" class="form-input" placeholder="Standard (e.g., 11th)" required>
+                    <input type="text" id="teacher-name" class="form-input" placeholder="Teacher Name" required>
+                    <input type="email" id="teacher-email" class="form-input" placeholder="Teacher Email" required>
+                </div>
+                <button type="submit" id="submit-info-btn" class="btn-primary w-full p-4 rounded-lg font-bold text-xl uppercase tracking-widest">Submit</button>
+            </form>
+        </div>
+
+
+        <!-- Selection Screen -->
+        <div id="selection-screen" class="hidden">
+            <header class="text-center mb-8">
+                <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-2 tracking-wider">ANADHAPATHA</h1>
+                <p class="text-lg text-gray-300">Science Quiz Challenge</p>
+            </header>
+
+            <div class="quiz-card p-6 md:p-8 rounded-2xl space-y-8">
+                <div>
+                    <h2 class="text-xl font-bold mb-4 text-purple-300" id="lang-select-title">1. Select Language</h2>
+                    <div class="selection-group grid grid-cols-3 gap-4">
+                        <button data-lang="en" class="lang-btn selected p-3 rounded-lg font-semibold">English</button>
+                        <button data-lang="or" class="lang-btn p-3 rounded-lg font-semibold">ଓଡ଼ିଆ</button>
+                        <button data-lang="hi" class="lang-btn p-3 rounded-lg font-semibold">हिन्दी</button>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-xl font-bold mb-4 text-purple-300" id="domain-select-title">2. Select Domain</h2>
+                    <div class="selection-group grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button data-domain="physics" class="domain-btn selected p-4 rounded-lg font-semibold" id="physics-btn">Physics: Laws of Motion</button>
+                        <button data-domain="chemistry" class="domain-btn p-4 rounded-lg font-semibold" id="chemistry-btn">Chemistry: Chemical Bonding</button>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-xl font-bold mb-4 text-purple-300" id="difficulty-select-title">3. Select Difficulty</h2>
+                    <div class="selection-group grid grid-cols-3 gap-4">
+                        <button data-difficulty="easy" class="difficulty-btn selected p-3 rounded-lg font-semibold" id="easy-btn">Easy</button>
+                        <button data-difficulty="medium" class="difficulty-btn p-3 rounded-lg font-semibold" id="medium-btn">Medium</button>
+                        <button data-difficulty="hard" class="difficulty-btn p-3 rounded-lg font-semibold" id="hard-btn">Hard</button>
+                    </div>
+                </div>
+
+                <button id="start-quiz-btn" class="btn-primary w-full p-4 rounded-lg font-bold text-xl uppercase tracking-widest">Start Quiz</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="quiz-domain-title" class="text-2xl font-bold text-purple-300"></h2>
+                <div id="question-counter" class="text-lg font-semibold"></div>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="progress-bar-inner h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+            <div class="quiz-card p-6 md:p-8 rounded-2xl">
+                <h3 id="question-text" class="text-2xl font-semibold mb-6 min-h-[100px]"></h3>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Options will be injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden text-center">
+             <div class="quiz-card p-6 md:p-8 rounded-2xl">
+                <h2 id="result-title" class="text-4xl font-bold mb-4 text-purple-300">Quiz Completed!</h2>
+                <p id="result-subtitle" class="text-xl mb-6">Your score:</p>
+                <p id="final-score" class="text-7xl font-extrabold text-white mb-8"></p>
+                <p id="email-status" class="text-lg text-gray-300 mb-8 h-6"></p>
+                <button id="play-again-btn" class="btn-primary w-full md:w-1/2 p-4 rounded-lg font-bold text-xl uppercase tracking-widest">Play Again</button>
+             </div>
+        </div>
+
+    </div>
+
+    <!-- Feedback Modals -->
+    <div id="correct-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
+        <div class="text-center">
+            <h2 id="correct-text" class="text-6xl font-extrabold text-green-400 crack-animation">POWERFUL!</h2>
+             <p class="text-2xl text-white mt-2" id="correct-subtitle">Correct Answer!</p>
+        </div>
+    </div>
+    <div id="wrong-modal" class="hidden fixed inset-0 p-4 flex items-center justify-center z-50 feedback-modal">
+        <div class="quiz-card p-8 rounded-2xl max-w-lg w-full text-center">
+            <h2 id="wrong-title" class="text-3xl font-bold text-red-400 mb-4">Incorrect</h2>
+            <p id="wrong-text" class="text-lg mb-2"></p>
+            <p id="correct-answer-text" class="font-bold text-green-400 text-xl mb-4"></p>
+            <p id="explanation-text" class="text-gray-300 mb-6"></p>
+            <button id="next-question-btn" class="btn-primary w-full p-3 rounded-lg font-semibold">Next Question</button>
+        </div>
+    </div>
+
+    <script>
+    // --- DATA STORE ---
+    const quizData = {
+        // --- ENGLISH ---
+        en: {
+            // UI Translations
+            ui: {
+                // Welcome & Login
+                welcome_title: "Welcome to ANADHAPATHA",
+                welcome_subtitle: "Your Science Quiz Challenge Awaits!",
+                lets_start: "Let's Start",
+                login_title: "Student Information",
+                login_subtitle: "Please fill out your details to begin.",
+                student_name: "Student Name",
+                student_email: "Student Email",
+                roll_number: "Roll Number",
+                student_std: "Standard (e.g., 11th)",
+                teacher_name: "Teacher Name",
+                teacher_email: "Teacher Email",
+                submit: "Submit",
+                email_sending: "Sending results to your teacher...",
+                email_sent: "Results sent successfully!",
+                email_failed: "Failed to send results. Please check the teacher's email.",
+                
+                // Quiz
+                title: "ANADHAPATHA",
+                subtitle: "Science Quiz Challenge",
+                lang_select: "1. Select Language",
+                domain_select: "2. Select Domain",
+                difficulty_select: "3. Select Difficulty",
+                physics_domain: "Physics: Laws of Motion",
+                chemistry_domain: "Chemistry: Chemical Bonding",
+                easy: "Easy",
+                medium: "Medium",
+                hard: "Hard",
+                start_quiz: "Start Quiz",
+                question_counter: "Question {current} of {total}",
+                result_title: "Quiz Completed!",
+                result_subtitle: "Your score:",
+                play_again: "Play Again",
+                correct_modal_title: "POWERFUL!",
+                correct_modal_subtitle: "Correct Answer!",
+                wrong_modal_title: "Incorrect",
+                wrong_modal_text: "The correct answer is:",
+                next_question: "Next Question"
+            },
+            // Questions
+            physics: {
+                easy: [
+                    { q: "Which of Newton's laws is also known as the law of inertia?", a: "First Law", o: ["First Law", "Second Law", "Third Law", "Law of Gravitation"], e: "Newton's First Law states that an object will remain at rest or in uniform motion unless acted upon by an external force." },
+                    { q: "What is the unit of force in the SI system?", a: "Newton (N)", o: ["Joule (J)", "Watt (W)", "Pascal (Pa)", "Newton (N)"], e: "The Newton (N) is the SI unit for force, named after Sir Isaac Newton." },
+                    { q: "Inertia is the property of a body to resist a change in its state of...", a: "Rest or motion", o: ["Shape", "Size", "Rest or motion", "Temperature"], e: "Inertia is the resistance of any physical object to any change in its velocity." },
+                    { q: "If you push against a wall, the wall pushes back on you with _______ force.", a: "an equal", o: ["a greater", "a smaller", "an equal", "zero"], e: "This is an example of Newton's Third Law: for every action, there is an equal and opposite reaction." },
+                    { q: "A book lying on a table is an example of...", a: "Balanced forces", o: ["Unbalanced forces", "Frictional force", "Balanced forces", "Gravitational force"], e: "The force of gravity pulling the book down is balanced by the normal force from the table pushing it up." },
+                    { q: "What does 'mass' measure?", a: "The amount of matter in an object", o: ["The force of gravity on an object", "The amount of matter in an object", "The volume of an object", "The density of an object"], e: "Mass is a measure of the amount of matter in an object and is a measure of its inertia." },
+                    { q: "What happens to your mass on the moon?", a: "It stays the same", o: ["It increases", "It decreases", "It becomes zero", "It stays the same"], e: "Mass is constant regardless of location. Weight, which depends on gravity, changes." }
+                ],
+                medium: [
+                    { q: "A force of 10 N acts on an object of mass 2 kg. What is the acceleration?", a: "5 m/s²", o: ["20 m/s²", "5 m/s²", "0.2 m/s²", "12 m/s²"], e: "According to Newton's Second Law, Force = mass × acceleration (F=ma). So, a = F/m = 10N / 2kg = 5 m/s²." },
+                    { q: "What is momentum?", a: "Mass in motion", o: ["Mass in motion", "The speed of an object", "The force on an object", "Energy of an object"], e: "Momentum is the product of an object's mass and velocity (p = mv)." },
+                    { q: "Which type of friction acts on an object that is not moving?", a: "Static friction", o: ["Kinetic friction", "Rolling friction", "Static friction", "Fluid friction"], e: "Static friction is the force that keeps an object at rest and must be overcome to start moving the object." },
+                    { q: "A car traveling at a constant velocity has a net force of...", a: "Zero", o: ["Zero", "A positive value", "A negative value", "Depends on its speed"], e: "If velocity is constant, acceleration is zero. According to F=ma, the net force must also be zero." },
+                    { q: "If two objects with different masses are dropped in a vacuum, which one hits the ground first?", a: "They hit at the same time", o: ["The heavier object", "The lighter object", "They hit at the same time", "It depends on their shape"], e: "In a vacuum, there is no air resistance, so all objects fall at the same rate of acceleration due to gravity." },
+                    { q: "What is the impulse of a force?", a: "The change in momentum", o: ["The force itself", "The change in momentum", "The duration of force", "The object's acceleration"], e: "Impulse is equal to the force multiplied by the time it acts, which also equals the change in the object's momentum." },
+                    { q: "Action and reaction forces act on...", a: "Different bodies", o: ["The same body", "Different bodies", "Objects at rest only", "Objects in motion only"], e: "A common misconception. The action force is on one object, and the reaction force is on the other object. That's why they don't cancel each other out." }
+                ],
+                hard: [
+                    { q: "A 1000 kg car moving at 20 m/s hits a wall and stops in 0.1 s. What is the average force exerted on the car?", a: "200,000 N", o: ["20,000 N", "2,000 N", "200,000 N", "10,000 N"], e: "Initial momentum p1 = 1000*20 = 20000 kg·m/s. Final momentum p2 = 0. Force = (p2-p1)/t = (0-20000)/0.1 = -200,000 N. The magnitude is 200,000 N." },
+                    { q: "The law of conservation of momentum applies to...", a: "An isolated system", o: ["An isolated system", "A system with friction", "Any single object", "A system with external forces"], e: "The total momentum of an isolated system (one with no external forces) remains constant." },
+                    { q: "A rocket works on the principle of...", a: "Newton's Third Law", o: ["Newton's First Law", "Newton's Second Law", "Newton's Third Law", "Bernoulli's principle"], e: "The rocket expels hot gases downwards (action), and the gases push the rocket upwards (reaction)." },
+                    { q: "Centripetal force is required for an object to...", a: "Move in a circle", o: ["Move in a circle", "Speed up", "Slow down", "Move in a straight line"], e: "Centripetal force is a net force that acts on an object to keep it moving along a circular path." },
+                    { q: "A person is standing in an elevator. In which situation is their apparent weight the greatest?", a: "The elevator accelerates upward", o: ["The elevator is at rest", "The elevator moves down at a constant speed", "The elevator accelerates upward", "The elevator is in freefall"], e: "When accelerating upward, the normal force (apparent weight) must be greater than the gravitational force to provide the net upward force." },
+                    { q: "What is the main difference between static and kinetic friction?", a: "Static friction has a maximum value", o: ["Kinetic friction is always larger", "Static friction applies to moving objects", "Static friction has a maximum value", "They are the same"], e: "Static friction can increase up to a maximum value, while kinetic friction is relatively constant for a given surface." },
+                    { q: "If the net force on an object is zero, its momentum...", a: "Is constant", o: ["Is zero", "Is constant", "Is increasing", "Is decreasing"], e: "Zero net force means zero acceleration, which means velocity is constant. Since momentum (p=mv) depends on velocity, it must also be constant." }
+                ]
+            },
+            chemistry: {
+                easy: [
+                    { q: "Which type of bond involves the transfer of electrons?", a: "Ionic bond", o: ["Covalent bond", "Metallic bond", "Ionic bond", "Hydrogen bond"], e: "In ionic bonding, one atom gives up one or more electrons to another atom, forming ions that are attracted to each other." },
+                    { q: "A covalent bond is formed by the ______ of electrons.", a: "Sharing", o: ["Transfer", "Sharing", "Losing", "Gaining"], e: "Covalent bonds involve the sharing of electron pairs between atoms." },
+                    { q: "What is the 'octet rule'?", a: "Atoms tend to have 8 valence electrons", o: ["Atoms tend to have 8 protons", "Atoms tend to have 8 valence electrons", "Atoms must form 8 bonds", "Atoms have 8 shells"], e: "The octet rule reflects the observation that atoms of main-group elements tend to combine in such a way that each atom has eight electrons in its valence shell." },
+                    { q: "Which of the following is an example of an ionic compound?", a: "NaCl (Salt)", o: ["H₂O (Water)", "CO₂ (Carbon Dioxide)", "CH₄ (Methane)", "NaCl (Salt)"], e: "Sodium (Na) is a metal that transfers an electron to Chlorine (Cl), a nonmetal, forming Na⁺ and Cl⁻ ions." },
+                    { q: "The electrons in the outermost shell of an atom are called...", a: "Valence electrons", o: ["Core electrons", "Protons", "Neutrons", "Valence electrons"], e: "Valence electrons are the electrons that are involved in chemical bonding." },
+                    { q: "What does a Lewis dot structure show?", a: "Valence electrons", o: ["All electrons", "Protons and neutrons", "Valence electrons", "Energy levels"], e: "Lewis structures use dots to represent the valence electrons of an atom." },
+                    { q: "A molecule made of two identical atoms, like O₂, has a ________ covalent bond.", a: "Nonpolar", o: ["Polar", "Ionic", "Nonpolar", "Metallic"], e: "Since both atoms have the same electronegativity, they share the electrons equally, resulting in a nonpolar bond." }
+                ],
+                medium: [
+                    { q: "The shape of a methane molecule (CH₄) is...", a: "Tetrahedral", o: ["Linear", "Trigonal planar", "Tetrahedral", "Bent"], e: "According to VSEPR theory, four bonding pairs and zero lone pairs around the central carbon atom result in a tetrahedral geometry." },
+                    { q: "A double bond consists of...", a: "One sigma and one pi bond", o: ["Two sigma bonds", "Two pi bonds", "One sigma and one pi bond", "One sigma and two pi bonds"], e: "The first bond formed is always a sigma bond, and any subsequent bonds (in double or triple bonds) are pi bonds." },
+                    { q: "What is electronegativity?", a: "An atom's ability to attract electrons", o: ["The charge of an atom", "An atom's ability to attract electrons", "The energy required to remove an electron", "The size of an atom"], e: "Electronegativity is a measure of the tendency of an atom to attract a bonding pair of electrons." },
+                    { q: "In a water molecule (H₂O), the O-H bonds are...", a: "Polar covalent", o: ["Nonpolar covalent", "Ionic", "Polar covalent", "Metallic"], e: "Oxygen is much more electronegative than hydrogen, so the electrons are shared unequally, creating a polar bond." },
+                    { q: "What is the hybridization of the carbon atom in ethylene (C₂H₄)?", a: "sp²", o: ["sp", "sp²", "sp³", "sp³d"], e: "In ethylene, each carbon is bonded to three other atoms (two H and one C), requiring three hybrid orbitals, which corresponds to sp² hybridization." },
+                    { q: "A molecule that has a net dipole moment is called...", a: "Polar", o: ["Nonpolar", "Ionic", "Polar", "An ion"], e: "Even if a molecule has polar bonds, its overall polarity depends on its geometry. If the individual bond dipoles don't cancel out, the molecule is polar." },
+                    { q: "What is resonance in chemistry?", a: "Delocalization of electrons", o: ["The vibration of a molecule", "A type of chemical reaction", "Delocalization of electrons", "The shape of a molecule"], e: "Resonance occurs when a Lewis structure can't fully describe the bonding. It's a way of representing delocalized electrons within certain molecules." }
+                ],
+                hard: [
+                    { q: "According to Molecular Orbital Theory, the bond order of O₂ is...", a: "2", o: ["1", "1.5", "2", "2.5"], e: "The MO diagram for O₂ shows 10 bonding electrons and 6 antibonding electrons. Bond Order = 0.5 * (10 - 6) = 2." },
+                    { q: "What is the geometry of the PCl₅ molecule?", a: "Trigonal bipyramidal", o: ["Tetrahedral", "Octahedral", "Trigonal bipyramidal", "See-saw"], e: "The central phosphorus atom has five bonding pairs and no lone pairs, leading to a trigonal bipyramidal shape." },
+                    { q: "Which of the following molecules has a central atom with sp³d² hybridization?", a: "SF₆", o: ["PCl₅", "SF₆", "CH₄", "BeCl₂"], e: "In SF₆, the central sulfur atom is bonded to six fluorine atoms, requiring six hybrid orbitals, which corresponds to sp³d² hybridization." },
+                    { q: "A hydrogen bond is an electrostatic attraction between a hydrogen atom covalently bonded to a highly electronegative atom and...", a: "Another nearby electronegative atom", o: ["A metal atom", "Another hydrogen atom", "A noble gas", "Another nearby electronegative atom"], e: "It's a special, strong type of dipole-dipole interaction. The common electronegative atoms are N, O, or F." },
+                    { q: "What is the formal charge of the central nitrogen atom in the nitrate ion (NO₃⁻)?", a: "+1", o: ["0", "+1", "-1", "+2"], e: "In the most common resonance structure, N has 4 bonding electrons. Formal Charge = (Valence e⁻) - (Non-bonding e⁻ + 0.5 * Bonding e⁻) = 5 - (0 + 0.5*8) = +1." },
+                    { q: "Which theory best explains the paramagnetic nature of the O₂ molecule?", a: "Molecular Orbital Theory", o: ["Valence Bond Theory", "VSEPR Theory", "Molecular Orbital Theory", "Lewis Theory"], e: "Valence Bond Theory incorrectly predicts O₂ is diamagnetic. MO Theory correctly shows two unpaired electrons in its antibonding π* orbitals, making it paramagnetic." },
+                    { q: "Lattice energy is an indicator of the strength of...", a: "Ionic bonds", o: ["Covalent bonds", "Metallic bonds", "Ionic bonds", "Hydrogen bonds"], e: "Lattice energy is the energy required to separate one mole of a solid ionic compound into its gaseous ions. Higher lattice energy means stronger ionic bonds." }
+                ]
+            }
+        },
+        // --- ODIA ---
+        or: {
+            // UI Translations and questions in Odia
+             ui: {
+                welcome_title: "ANADHAPATHA କୁ ସ୍ୱାଗତ",
+                welcome_subtitle: "ଆପଣଙ୍କ ବିଜ୍ଞାନ କୁଇଜ୍ ଚ୍ୟାଲେଞ୍ଜ ଅପେକ୍ଷା କରିଛି!",
+                lets_start: "ଆରମ୍ଭ କରନ୍ତୁ",
+                login_title: "ଛାତ୍ରଙ୍କ ସୂଚନା",
+                login_subtitle: "ଆରମ୍ଭ କରିବାକୁ ଦୟାକରି ଆପଣଙ୍କର ବିବରଣୀ ପୂରଣ କରନ୍ତୁ।",
+                student_name: "ଛାତ୍ରଙ୍କ ନାମ",
+                student_email: "ଛାତ୍ରଙ୍କ ଇମେଲ୍",
+                roll_number: "ରୋଲ୍ ନମ୍ବର",
+                student_std: "ଶ୍ରେଣୀ (ଯେପରିକି, ୧୧ଶ)",
+                teacher_name: "ଶିକ୍ଷକଙ୍କ ନାମ",
+                teacher_email: "ଶିକ୍ଷକଙ୍କ ଇମେଲ୍",
+                submit: "ଜମା କରନ୍ତୁ",
+                email_sending: "ଆପଣଙ୍କ ଶିକ୍ଷକଙ୍କୁ ଫଳାଫଳ ପଠାଯାଉଛି...",
+                email_sent: "ଫଳାଫଳ ସଫଳତାର ସହିତ ପଠାଗଲା!",
+                email_failed: "ଫଳାଫଳ ପଠାଇବାରେ ବିଫଳ। ଦୟାକରି ଶିକ୍ଷକଙ୍କ ଇମେଲ୍ ଯାଞ୍ଚ କରନ୍ତୁ।",
+                title: "ଅନଧ୍ୟାପାଠ",
+                subtitle: "ବିଜ୍ଞାନ କୁଇଜ୍ ଚ୍ୟାଲେଞ୍ଜ",
+                lang_select: "୧. ଭାଷା ଚୟନ କରନ୍ତୁ",
+                domain_select: "୨. ବିଷୟ ଚୟନ କରନ୍ତୁ",
+                difficulty_select: "୩. କଠିନତା ସ୍ତର ଚୟନ କରନ୍ତୁ",
+                physics_domain: "ପଦାର୍ଥ ବିଜ୍ଞାନ: ଗତିର ନିୟମ",
+                chemistry_domain: "ରସାୟନ ବିଜ୍ଞାନ: ରାସାୟନିକ ବନ୍ଧନ",
+                easy: "ସହଜ",
+                medium: "ମଧ୍ୟମ",
+                hard: "କଠିନ",
+                start_quiz: "କୁଇଜ୍ ଆରମ୍ଭ କରନ୍ତୁ",
+                question_counter: "ପ୍ରଶ୍ନ {current} / {total}",
+                result_title: "କୁଇଜ୍ ସମାପ୍ତ!",
+                result_subtitle: "ଆପଣଙ୍କ ସ୍କୋର:",
+                play_again: "ପୁଣି ଖେଳନ୍ତୁ",
+                correct_modal_title: "ଶକ୍ତିଶାଳୀ!",
+                correct_modal_subtitle: "ସଠିକ୍ ଉତ୍ତର!",
+                wrong_modal_title: "ଭୁଲ",
+                wrong_modal_text: "ସଠିକ୍ ଉତ୍ତର ହେଉଛି:",
+                next_question: "ପରବର୍ତ୍ତୀ ପ୍ରଶ୍ନ"
+            },
+            physics: { /* Odia physics questions */ },
+            chemistry: { /* Odia chemistry questions */ }
+        },
+        // --- HINDI ---
+        hi: {
+            // UI Translations and questions in Hindi
+            ui: {
+                welcome_title: "ANADHAPATHA में आपका स्वागत है",
+                welcome_subtitle: "आपकी विज्ञान प्रश्नोत्तरी चुनौती इंतजार कर रही है!",
+                lets_start: "चलिए शुरू करते हैं",
+                login_title: "छात्र जानकारी",
+                login_subtitle: "शुरू करने के लिए कृपया अपना विवरण भरें।",
+                student_name: "छात्र का नाम",
+                student_email: "छात्र का ईमेल",
+                roll_number: "रोल नंबर",
+                student_std: "कक्षा (जैसे, 11वीं)",
+                teacher_name: "शिक्षक का नाम",
+                teacher_email: "शिक्षक का ईमेल",
+                submit: "प्रस्तुत करें",
+                email_sending: "आपके शिक्षक को परिणाम भेजे जा रहे हैं...",
+                email_sent: "परिणाम सफलतापूर्वक भेजे गए!",
+                email_failed: "परिणाम भेजने में विफल। कृपया शिक्षक का ईमेल जांचें।",
+                title: "अनधापाठ",
+                subtitle: "विज्ञान प्रश्नोत्तरी चुनौती",
+                lang_select: "१. भाषा चुनें",
+                domain_select: "२. विषय चुनें",
+                difficulty_select: "३. कठिनाई चुनें",
+                physics_domain: "भौतिकी: गति के नियम",
+                chemistry_domain: "रसायन विज्ञान: रासायनिक आबंधन",
+                easy: "आसान",
+                medium: "मध्यम",
+                hard: "कठिन",
+                start_quiz: "क्विज़ शुरू करें",
+                question_counter: "प्रश्न {current} / {total}",
+                result_title: "क्विज़ समाप्त!",
+                result_subtitle: "आपका स्कोर:",
+                play_again: "फिर से खेलें",
+                correct_modal_title: "शक्तिशाली!",
+                correct_modal_subtitle: "सही जवाब!",
+                wrong_modal_title: "गलत",
+                wrong_modal_text: "सही जवाब है:",
+                next_question: "अगला प्रश्न"
+            },
+            physics: { /* Hindi physics questions */ },
+            chemistry: { /* Hindi chemistry questions */ }
+        }
+    };
+
+    // --- DOM ELEMENTS ---
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const loginScreen = document.getElementById('login-screen');
+    const loginForm = document.getElementById('login-form');
+    const selectionScreen = document.getElementById('selection-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultsScreen = document.getElementById('results-screen');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const questionCounter = document.getElementById('question-counter');
+    const progressBar = document.getElementById('progress-bar');
+    const finalScore = document.getElementById('final-score');
+    const quizDomainTitle = document.getElementById('quiz-domain-title');
+    const emailStatus = document.getElementById('email-status');
+    
+    // Modals
+    const correctModal = document.getElementById('correct-modal');
+    const wrongModal = document.getElementById('wrong-modal');
+    const explanationText = document.getElementById('explanation-text');
+    const correctAnswerText = document.getElementById('correct-answer-text');
+
+    // --- GAME STATE ---
+    let currentLang = 'en';
+    let currentDomain = 'physics';
+    let currentDifficulty = 'easy';
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let userData = {};
+
+    // --- EVENT LISTENERS ---
+    document.getElementById('start-btn').addEventListener('click', showLoginScreen);
+    loginForm.addEventListener('submit', handleLogin);
+    document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', (e) => setSelection(e, '.lang-btn', 'lang')));
+    document.querySelectorAll('.domain-btn').forEach(btn => btn.addEventListener('click', (e) => setSelection(e, '.domain-btn', 'domain')));
+    document.querySelectorAll('.difficulty-btn').forEach(btn => btn.addEventListener('click', (e) => setSelection(e, '.difficulty-btn', 'difficulty')));
+    document.getElementById('start-quiz-btn').addEventListener('click', startQuiz);
+    document.getElementById('play-again-btn').addEventListener('click', resetGame);
+    document.getElementById('next-question-btn').addEventListener('click', () => {
+        wrongModal.classList.add('hidden');
+        nextQuestion();
+    });
+
+    // --- FUNCTIONS ---
+
+    function showLoginScreen() {
+        welcomeScreen.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+    }
+    
+    function handleLogin(event) {
+        event.preventDefault();
+        userData = {
+            studentName: document.getElementById('student-name').value,
+            studentEmail: document.getElementById('student-email').value,
+            rollNumber: document.getElementById('roll-number').value,
+            studentStd: document.getElementById('student-std').value,
+            teacherName: document.getElementById('teacher-name').value,
+            teacherEmail: document.getElementById('teacher-email').value,
+        };
+        loginScreen.classList.add('hidden');
+        selectionScreen.classList.remove('hidden');
+    }
+
+    function setSelection(event, selector, stateVar) {
+        document.querySelectorAll(selector).forEach(btn => btn.classList.remove('selected'));
+        event.target.classList.add('selected');
+        if (stateVar === 'lang') {
+            currentLang = event.target.dataset.lang;
+            updateUIText();
+        } else if (stateVar === 'domain') {
+            currentDomain = event.target.dataset.domain;
+        } else if (stateVar === 'difficulty') {
+            currentDifficulty = event.target.dataset.difficulty;
+        }
+    }
+
+    function updateUIText() {
+        const ui = quizData[currentLang].ui;
+        // Welcome Screen
+        document.getElementById('welcome-title').textContent = ui.welcome_title;
+        document.getElementById('welcome-subtitle').textContent = ui.welcome_subtitle;
+        document.getElementById('start-btn').textContent = ui.lets_start;
+        
+        // Login Screen
+        document.getElementById('login-title').textContent = ui.login_title;
+        document.getElementById('login-subtitle').textContent = ui.login_subtitle;
+        document.getElementById('student-name').placeholder = ui.student_name;
+        document.getElementById('student-email').placeholder = ui.student_email;
+        document.getElementById('roll-number').placeholder = ui.roll_number;
+        document.getElementById('student-std').placeholder = ui.student_std;
+        document.getElementById('teacher-name').placeholder = ui.teacher_name;
+        document.getElementById('teacher-email').placeholder = ui.teacher_email;
+        document.getElementById('submit-info-btn').textContent = ui.submit;
+        
+        // Quiz Selection
+        document.querySelector('#selection-screen h1').textContent = ui.title;
+        document.querySelector('#selection-screen p').textContent = ui.subtitle;
+        document.getElementById('lang-select-title').textContent = ui.lang_select;
+        document.getElementById('domain-select-title').textContent = ui.domain_select;
+        document.getElementById('difficulty-select-title').textContent = ui.difficulty_select;
+        document.getElementById('physics-btn').textContent = ui.physics_domain;
+        document.getElementById('chemistry-btn').textContent = ui.chemistry_domain;
+        document.getElementById('easy-btn').textContent = ui.easy;
+        document.getElementById('medium-btn').textContent = ui.medium;
+        document.getElementById('hard-btn').textContent = ui.hard;
+        document.getElementById('start-quiz-btn').textContent = ui.start_quiz;
+        
+        // Results Screen
+        document.getElementById('result-title').textContent = ui.result_title;
+        document.getElementById('result-subtitle').textContent = ui.result_subtitle;
+        document.getElementById('play-again-btn').textContent = ui.play_again;
+
+        // Modals
+        document.getElementById('correct-text').textContent = ui.correct_modal_title;
+        document.getElementById('correct-subtitle').textContent = ui.correct_modal_subtitle;
+        document.getElementById('wrong-title').textContent = ui.wrong_modal_title;
+        document.getElementById('wrong-text').textContent = ui.wrong_modal_text;
+        document.getElementById('next-question-btn').textContent = ui.next_question;
+    }
+
+    function startQuiz() {
+        // Ensure that questions for the selected language exist, otherwise fallback to English
+        const langData = quizData[currentLang] || quizData.en;
+        currentQuestions = langData[currentDomain]?.[currentDifficulty] || quizData.en[currentDomain][currentDifficulty];
+
+        if (!currentQuestions || currentQuestions.length === 0) {
+            // Fallback for missing question sets (e.g., if translations are incomplete)
+            currentQuestions = quizData.en[currentDomain][currentDifficulty];
+        }
+        
+        currentQuestionIndex = 0;
+        score = 0;
+        selectionScreen.classList.add('hidden');
+        resultsScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        displayQuestion();
+    }
+    
+    function displayQuestion() {
+        if (currentQuestionIndex >= currentQuestions.length) {
+            showResults();
+            return;
+        }
+        
+        let question = currentQuestions[currentQuestionIndex];
+        const ui = quizData[currentLang].ui;
+
+        quizDomainTitle.textContent = ui[`${currentDomain}_domain`];
+        questionCounter.textContent = ui.question_counter
+            .replace('{current}', currentQuestionIndex + 1)
+            .replace('{total}', currentQuestions.length);
+        
+        const progress = ((currentQuestionIndex + 1) / currentQuestions.length) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        questionText.textContent = question.q;
+        optionsContainer.innerHTML = '';
+        question.o.forEach(option => {
+            const button = document.createElement('button');
+            button.textContent = option;
+            button.classList.add('option-btn', 'p-4', 'rounded-lg', 'font-semibold', 'text-left', 'w-full');
+            button.onclick = () => selectAnswer(option);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function selectAnswer(selectedOption) {
+        const question = currentQuestions[currentQuestionIndex];
+        // Disable all option buttons after an answer is selected
+        document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+        
+        if (selectedOption === question.a) {
+            score++;
+            correctModal.classList.remove('hidden');
+            setTimeout(() => {
+                correctModal.classList.add('hidden');
+                nextQuestion();
+            }, 1200);
+        } else {
+            correctAnswerText.textContent = question.a;
+            explanationText.textContent = question.e;
+            wrongModal.classList.remove('hidden');
+        }
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        displayQuestion();
+    }
+
+    function showResults() {
+        quizScreen.classList.add('hidden');
+        resultsScreen.classList.remove('hidden');
+        finalScore.textContent = `${score} / ${currentQuestions.length}`;
+        sendEmail();
+    }
+
+    function sendEmail() {
+        const ui = quizData[currentLang].ui;
+
+        // --- IMPORTANT SETUP ---
+        // To enable email reporting, you MUST create a free account at https://www.emailjs.com
+        // 1. Sign up and log in.
+        // 2. Add a new service (e.g., Gmail).
+        // 3. Create a new email template. Make sure your template uses the exact parameter names from `templateParams` below (e.g., {{studentName}}, {{final_score}}, etc.).
+        // 4. Find your Service ID, Template ID, and Public Key (under Account > API Keys).
+        // 5. Replace the placeholder values below with your actual credentials from your EmailJS account.
+        const serviceID = 'YOUR_SERVICE_ID';
+        const templateID = 'YOUR_TEMPLATE_ID';
+        const publicKey = 'YOUR_PUBLIC_KEY';
+        
+        if (serviceID === 'YOUR_SERVICE_ID' || templateID === 'YOUR_TEMPLATE_ID' || publicKey === 'YOUR_PUBLIC_KEY') {
+            // This is a configuration step for the user, not a runtime error.
+            // The console error has been removed, and the UI provides clearer instructions.
+            emailStatus.textContent = "Email not configured. Please see code comments to set up.";
+            return;
+        }
+
+        emailStatus.textContent = ui.email_sending;
+
+        const templateParams = {
+            studentName: userData.studentName,
+            studentEmail: userData.studentEmail,
+            rollNumber: userData.rollNumber,
+            studentStd: userData.studentStd,
+            teacherName: userData.teacherName,
+            teacherEmail: userData.teacherEmail,
+            final_score: `${score} / ${currentQuestions.length}`,
+            quiz_domain: quizData[currentLang].ui[`${currentDomain}_domain`],
+            quiz_difficulty: quizData[currentLang].ui[currentDifficulty],
+        };
+        
+        emailjs.init(publicKey);
+
+        emailjs.send(serviceID, templateID, templateParams)
+            .then(() => {
+                emailStatus.textContent = ui.email_sent;
+            }, (err) => {
+                console.error('EmailJS error:', err);
+                emailStatus.textContent = ui.email_failed;
+            });
+    }
+
+    function resetGame() {
+        resultsScreen.classList.add('hidden');
+        loginScreen.classList.remove('hidden'); // Go back to login for a new student
+        // or welcomeScreen.classList.remove('hidden'); to restart completely
+    }
+
+    // --- PARTICLE BACKGROUND ---
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    let particlesArray;
+
+    class Particle {
+        constructor(x, y, directionX, directionY, size, color) {
+            this.x = x;
+            this.y = y;
+            this.directionX = directionX;
+            this.directionY = directionY;
+            this.size = size;
+            this.color = color;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+            ctx.fillStyle = 'rgba(173, 216, 230, 0.2)';
+            ctx.fill();
+        }
+        update() {
+            if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+            if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+            this.x += this.directionX;
+            this.y += this.directionY;
+            this.draw();
+        }
+    }
+
+    function initParticles() {
+        particlesArray = [];
+        let numberOfParticles = (canvas.height * canvas.width) / 9000;
+        for (let i = 0; i < numberOfParticles; i++) {
+            let size = (Math.random() * 2) + 1;
+            let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+            let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+            let directionX = (Math.random() * .4) - .2;
+            let directionY = (Math.random() * .4) - .2;
+            particlesArray.push(new Particle(x, y, directionX, directionY, size, '#8C9EFF'));
+        }
+    }
+
+    function animateParticles() {
+        requestAnimationFrame(animateParticles);
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        for (let i = 0; i < particlesArray.length; i++) {
+            particlesArray[i].update();
+        }
+    }
+    
+    window.addEventListener('resize', () => {
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+        initParticles();
+    });
+
+    // Initial Load
+    updateUIText();
+    initParticles();
+    animateParticles();
+
+    </script>
+</body>
+</html>
+
